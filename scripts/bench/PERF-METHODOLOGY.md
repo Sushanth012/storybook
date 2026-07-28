@@ -11,6 +11,8 @@ Several engines only run inside a builder plugin in production, and in those cas
 The budgets table at the end of this note names every engine and the role it plays.
 
 Where an engine's cost moves between versions we pin it to one exact version, and its numbers then only hold at the version recorded beside them.
+A dependency range in `package.json` is not the same claim as a pin: a caret range can resolve to a different install from one run to the next, so the suite records the resolved semver next to every ratio.
+The number beside a ratio is what actually ran, not what the range promises.
 `react-docgen-typescript` is measured through the same wrapper as `react-docgen`, though it carries no budget of its own.
 Svelte and web components join once their harnesses land.
 
@@ -58,6 +60,17 @@ Two harnesses implement all of this between them.
   "Same machine" means exactly that: comparing across jobs, runs or PRs is not a comparison at all, because each CI executor is thrown away after its run and the next one is not guaranteed to match it.
   Two comparisons stand today — the docgen-server flag on against off, and a new engine against its legacy counterpart — and both are measured inside the same run.
   Paired runs also alternate their order across repetitions, so that neither a warm cache nor a machine that has heated up can consistently favor one side.
+  A third comparison shape obeys the same two rules: two installs of one engine, measured against each other rather than against a different engine.
+  This is how a version bump gets checked, because storing last week's milliseconds and diffing against them would break the same-machine rule outright.
+  Both sides still run inside the same invocation, in the same alternating order, through the same control-pair machinery.
+  Like-for-like still applies, and it earns its keep here, because a newer version that legitimately documents more members costs more, and that has to surface as a member-count mismatch rather than as a clean loss.
+
+  One failure is particular to this shape.
+  If both sides resolve to the same install — one caret range is enough — the suite compares an engine against itself and reports a ratio of about one, which reads exactly like a clean result.
+  So both resolved versions are printed beside every ratio, and two equal ones are called out as not a comparison at all.
+
+  A bump proposed in a pull request is fully served: name both engine ids, and the run gives a ratio and a member-count check before anyone merges.
+  Catching a regression on the day it ships is not, because nothing here fetches the newest published version on its own, so moving the candidate forward still waits on a person or on a scheduled job that does not exist yet.
 
 ## Budget shape
 

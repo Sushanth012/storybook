@@ -1,5 +1,5 @@
 /** Renders the suite's terminal output. Pure string building, so it is testable without a runner. */
-import type { EngineId, EngineMetrics, EngineResult, Ratios } from './types.ts';
+import type { EngineId, EngineMetrics, EngineResult, RatioEntry, Ratios } from './types.ts';
 
 const HEADER = ['engine/scenario', 'cold', 'warm', 'scan', 'peak', 'ret-growth', 'ret-slope'];
 
@@ -76,17 +76,20 @@ export function renderRatios(ratios: Ratios): string[] {
     for (const [scenarioName, entry] of Object.entries(scenarios)) {
       const notLikeForLike = entry.likeForLike === false;
       const label = `${pairName}/${scenarioName}`;
+      const versions = versionNote(entry);
 
       if (entry.cold !== undefined) {
         lines.push(
           `  ratio cold legacy/new (${label}): ${entry.cold.toFixed(2)}` +
-            memberNote(entry.legacyColdMembers, entry.nextColdMembers, notLikeForLike)
+            memberNote(entry.legacyColdMembers, entry.nextColdMembers, notLikeForLike) +
+            versions
         );
       }
       if (entry.warm !== undefined) {
         lines.push(
           `  ratio warm legacy/new (${label}): ${entry.warm.toFixed(2)}` +
-            memberNote(entry.legacyWarmMembers, entry.nextWarmMembers, notLikeForLike)
+            memberNote(entry.legacyWarmMembers, entry.nextWarmMembers, notLikeForLike) +
+            versions
         );
       }
     }
@@ -107,4 +110,17 @@ function memberNote(
     return notLikeForLike ? '  [NOT like-for-like]' : '';
   }
   return `  [documented members ${legacy} vs ${next}${notLikeForLike ? ' - NOT like-for-like' : ''}]`;
+}
+
+/**
+ * Two sides on the same version compare an engine against itself, which reads as a clean 1.00 and
+ * means nothing. Saying so beside the ratio is what stops it being read as "no regression".
+ */
+function versionNote({ legacyVersion, nextVersion }: RatioEntry): string {
+  if (legacyVersion === undefined || nextVersion === undefined) {
+    return '';
+  }
+  return legacyVersion === nextVersion
+    ? `  [both sides resolved ${legacyVersion} - NOT a comparison]`
+    : `  [${legacyVersion} vs ${nextVersion}]`;
 }

@@ -156,7 +156,7 @@ async function main() {
     rssPollIntervalMs: RSS_POLL_INTERVAL_MS,
     engineVersions,
     engines: engineResults,
-    ratios: computeRatios(engineResults),
+    ratios: computeRatios(engineResults, engineVersions),
   };
 
   console.log('\nresults');
